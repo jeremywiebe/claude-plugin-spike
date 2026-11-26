@@ -13,8 +13,8 @@ const pkg = JSON.parse(
     fs.readFileSync(path.join(packageDir, "package.json"), "utf8"),
 );
 
-const PLUGIN_NAME = "perseus-claude-plugin";
-const MARKETPLACE_NAME = "perseus";
+const PLUGIN_NAME = "perseus";
+const MARKETPLACE_NAME = "khanacademy";
 
 const marketplaceDir = path.join(packageDir, "dist", "marketplace");
 const pluginDir = path.join(marketplaceDir, PLUGIN_NAME);
@@ -48,6 +48,7 @@ fs.writeFileSync(
 const marketplace = {
     name: MARKETPLACE_NAME,
     owner: {name: "Khan Academy"},
+    description: "Khan Academy plugins for Claude Code.",
     plugins: [
         {
             name: PLUGIN_NAME,

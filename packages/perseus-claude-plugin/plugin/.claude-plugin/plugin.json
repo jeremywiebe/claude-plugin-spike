@@ -1,5 +1,5 @@
 {
-  "name": "perseus-claude-plugin",
+  "name": "perseus",
   "description": "Throwaway plugin for the Perseus plugin deployment spike (PER-4748).",
   "mcpServers": "./servers/spike-hello.mcpb",
   "author": {
