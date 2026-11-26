@@ -6,12 +6,28 @@
 # Usage: launch.sh <plugin-data-dir>
 #
 # stdout is the MCP protocol stream: everything else goes to stderr.
+# Timings go to <plugin-data-dir>/launch.log (spike instrumentation).
 set -eu
 
 NODE_VERSION="v22.12.0"
 
 PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DATA_DIR="${1:?usage: launch.sh <plugin-data-dir>}"
+
+mkdir -p "$DATA_DIR"
+LOG="$DATA_DIR/launch.log"
+
+# macOS `date` has no milliseconds; perl ships with macOS.
+now_ms() {
+    perl -MTime::HiRes=time -e 'printf "%d", time() * 1000'
+}
+
+log() {
+    printf '%s %s\n' "$(now_ms)" "$*" >>"$LOG"
+}
+
+START_MS="$(now_ms)"
+log "launch started (pid $$)"
 
 case "$(uname -s)-$(uname -m)" in
     Darwin-arm64)
@@ -31,7 +47,11 @@ esac
 NODE_DIR="$DATA_DIR/node/$NODE_VERSION-$PLATFORM"
 NODE="$NODE_DIR/bin/node"
 
-if [ ! -x "$NODE" ]; then
+if [ -x "$NODE" ]; then
+    log "download skipped: $NODE_VERSION-$PLATFORM already present"
+else
+    DOWNLOAD_START_MS="$(now_ms)"
+    log "download started: $NODE_VERSION-$PLATFORM"
     echo "perseus: downloading Node $NODE_VERSION ($PLATFORM)" >&2
     mkdir -p "$DATA_DIR/node"
     TMP="$(mktemp -d "$DATA_DIR/node/download.XXXXXX")"
@@ -48,6 +68,9 @@ if [ ! -x "$NODE" ]; then
     mv "$TMP/node-$NODE_VERSION-$PLATFORM" "$NODE_DIR" 2>/dev/null ||
         [ -x "$NODE" ]
     rm -rf "$TMP"
+    log "download finished in $(($(now_ms) - DOWNLOAD_START_MS)) ms"
 fi
 
-exec "$NODE" "$PLUGIN_ROOT/server/index.js"
+log "exec node ($(($(now_ms) - START_MS)) ms after launch)"
+PERSEUS_LAUNCH_LOG="$LOG" PERSEUS_LAUNCH_START_MS="$START_MS" \
+    exec "$NODE" "$PLUGIN_ROOT/server/index.js"

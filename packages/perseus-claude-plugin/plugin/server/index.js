@@ -121,6 +121,17 @@ async function handle(message) {
 // Log to stderr so it never corrupts the stdio protocol stream.
 console.error(`perseus starting: ${JSON.stringify(runtimeInfo())}`);
 
+// Spike instrumentation: the launcher passes its log file and start time.
+const launchLog = process.env.PERSEUS_LAUNCH_LOG;
+if (launchLog) {
+    const launchStart = Number(process.env.PERSEUS_LAUNCH_START_MS);
+    const now = Date.now();
+    require("node:fs").appendFileSync(
+        launchLog,
+        `${now} server ready (${now - launchStart} ms after launch)\n`,
+    );
+}
+
 readline
     .createInterface({input: process.stdin})
     .on("line", (line) => {
