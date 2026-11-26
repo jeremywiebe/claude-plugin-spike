@@ -8,7 +8,7 @@ and the design doc at the end of the spike.
 | # | Finding | Result |
 | --- | --- | --- |
 | 1 | An `.mcpb` server listed in `plugin.json` (`mcpServers`) starts from an installed plugin. `${__dirname}` resolves to the extracted bundle (`~/.claude/plugins/mcpb/<hash>/`). `CLAUDE_PLUGIN_ROOT` and `CLAUDE_PLUGIN_DATA` are set. | ✔ |
-| 2 | The server runs on the `node` found on `PATH` (mise's Node here), not Claude Desktop's built-in Node. Untested: a machine with no `node` on `PATH`. | ⚠ |
+| 2 | The server runs on the `node` found on `PATH`, not Claude Desktop's built-in Node. With no `node` on `PATH`, the server fails to start (`plugin:perseus:perseus` failed to connect). **Decision:** the plugin downloads a pinned Node release into `${CLAUDE_PLUGIN_DATA}` on first run. The "Desktop's built-in Node" idea came from the MCPB README, which describes Claude Desktop extensions, not Claude Code plugins. | ✘ |
 | 3 | The preview server on `127.0.0.1` with a random port opens in the browser. | ✔ |
 | 4 | Desktop "Plugins → + Add" adds a local-path marketplace. Its install menu offers "Install for me" (user), "project (shared)" and "project (personal)". Authors must pick "Install for me": project-scope plugins from a repo skip `.mcpb` servers. | ✔ |
 | 5 | Installing from Desktop shows a trust dialog: the plugin "may run code there without asking". | ℹ |
