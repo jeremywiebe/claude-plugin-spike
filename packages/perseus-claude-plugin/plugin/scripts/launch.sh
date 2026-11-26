@@ -35,6 +35,7 @@ if [ ! -x "$NODE" ]; then
     echo "perseus: downloading Node $NODE_VERSION ($PLATFORM)" >&2
     mkdir -p "$DATA_DIR/node"
     TMP="$(mktemp -d "$DATA_DIR/node/download.XXXXXX")"
+    trap 'rm -rf "$TMP"' EXIT
     TARBALL="node-$NODE_VERSION-$PLATFORM.tar.gz"
 
     curl -fsSL "https://nodejs.org/dist/$NODE_VERSION/$TARBALL" \
