@@ -1,0 +1,9 @@
+{
+    "name": "claude-plugin-spike",
+    "private": true,
+    "description": "Throwaway repo for the Perseus plugin deployment spike (PER-4748).",
+    "packageManager": "pnpm@10.34.5",
+    "scripts": {
+        "build": "pnpm --filter @khanacademy/perseus-claude-plugin build"
+    }
+}
