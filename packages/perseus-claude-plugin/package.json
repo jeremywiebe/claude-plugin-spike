@@ -1,0 +1,6 @@
+{
+    "name": "@khanacademy/perseus-claude-plugin",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Throwaway Claude plugin for the Perseus plugin deployment spike (PER-4748)."
+}
