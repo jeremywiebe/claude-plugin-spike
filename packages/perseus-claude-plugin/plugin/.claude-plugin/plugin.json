@@ -1,5 +1,8 @@
 {
-    "name": "perseus-claude-plugin",
-    "description": "Throwaway plugin for the Perseus plugin deployment spike (PER-4748).",
-    "mcpServers": "./servers/spike-hello.mcpb"
+  "name": "perseus-claude-plugin",
+  "description": "Throwaway plugin for the Perseus plugin deployment spike (PER-4748).",
+  "mcpServers": "./servers/spike-hello.mcpb",
+  "author": {
+    "name": "Khan Academy"
+  }
 }
