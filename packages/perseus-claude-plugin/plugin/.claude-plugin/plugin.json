@@ -4,5 +4,8 @@
   "mcpServers": "./servers/spike-hello.mcpb",
   "author": {
     "name": "Khan Academy"
+  },
+  "network": {
+    "hosts": []
   }
 }
