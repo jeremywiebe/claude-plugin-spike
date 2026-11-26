@@ -1,10 +1,7 @@
 // Assembles the plugin into dist/marketplace/:
 //   dist/marketplace/
 //   ├── .claude-plugin/marketplace.json   dev marketplace, relative source
-//   └── perseus-claude-plugin/            the built plugin
-//
-// Run through `pnpm build` so `mcpb` resolves from node_modules/.bin.
-import {execFileSync} from "node:child_process";
+//   └── perseus/                          the built plugin
 import fs from "node:fs";
 import path from "node:path";
 
@@ -21,22 +18,10 @@ const pluginDir = path.join(marketplaceDir, PLUGIN_NAME);
 
 fs.rmSync(path.join(packageDir, "dist"), {recursive: true, force: true});
 
-// 1. Static plugin files.
+// 1. Plugin files: manifest, .mcp.json, launcher, server and skills.
 fs.cpSync(path.join(packageDir, "plugin"), pluginDir, {recursive: true});
 
-// 2. Pack the MCP server into the plugin.
-fs.mkdirSync(path.join(pluginDir, "servers"), {recursive: true});
-execFileSync(
-    "mcpb",
-    [
-        "pack",
-        path.join(packageDir, "mcp-server"),
-        path.join(pluginDir, "servers", "perseus.mcpb"),
-    ],
-    {stdio: "inherit"},
-);
-
-// 3. Stamp the package version into plugin.json.
+// 2. Stamp the package version into plugin.json.
 const pluginJsonPath = path.join(pluginDir, ".claude-plugin", "plugin.json");
 const pluginJson = JSON.parse(fs.readFileSync(pluginJsonPath, "utf8"));
 fs.writeFileSync(
@@ -44,7 +29,7 @@ fs.writeFileSync(
     JSON.stringify({...pluginJson, version: pkg.version}, null, 4) + "\n",
 );
 
-// 4. Dev marketplace pointing at the built plugin by relative path.
+// 3. Dev marketplace pointing at the built plugin by relative path.
 const marketplace = {
     name: MARKETPLACE_NAME,
     owner: {name: "Khan Academy"},

@@ -6,8 +6,5 @@
   "scripts": {
     "build": "node scripts/build.mjs && pnpm validate",
     "validate": "claude plugin validate --strict dist/marketplace/perseus && claude plugin validate --strict dist/marketplace"
-  },
-  "devDependencies": {
-    "@anthropic-ai/mcpb": "^2.1.2"
   }
 }

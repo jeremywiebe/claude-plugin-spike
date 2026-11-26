@@ -1,11 +1,12 @@
 {
   "name": "perseus",
   "description": "Throwaway plugin for the Perseus plugin deployment spike (PER-4748).",
-  "mcpServers": "./servers/perseus.mcpb",
   "author": {
     "name": "Khan Academy"
   },
   "network": {
-    "hosts": []
+    "hosts": [
+      "nodejs.org"
+    ]
   }
 }
