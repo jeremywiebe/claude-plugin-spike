@@ -7,7 +7,7 @@
 const http = require("node:http");
 const readline = require("node:readline");
 
-const SERVER_INFO = {name: "spike-hello", version: "0.1.0"};
+const SERVER_INFO = {name: "perseus", version: "0.1.0"};
 let previewServer = null;
 
 function runtimeInfo() {
@@ -119,7 +119,7 @@ async function handle(message) {
 }
 
 // Log to stderr so it never corrupts the stdio protocol stream.
-console.error(`spike-hello starting: ${JSON.stringify(runtimeInfo())}`);
+console.error(`perseus starting: ${JSON.stringify(runtimeInfo())}`);
 
 readline
     .createInterface({input: process.stdin})
@@ -131,7 +131,7 @@ readline
         try {
             message = JSON.parse(line);
         } catch {
-            console.error(`spike-hello: unparseable line: ${line}`);
+            console.error(`perseus: unparseable line: ${line}`);
             return;
         }
         handle(message);

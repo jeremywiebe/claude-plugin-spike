@@ -31,7 +31,7 @@ execFileSync(
     [
         "pack",
         path.join(packageDir, "mcp-server"),
-        path.join(pluginDir, "servers", "spike-hello.mcpb"),
+        path.join(pluginDir, "servers", "perseus.mcpb"),
     ],
     {stdio: "inherit"},
 );

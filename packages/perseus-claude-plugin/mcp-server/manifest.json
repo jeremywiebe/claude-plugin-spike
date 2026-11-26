@@ -1,6 +1,6 @@
 {
     "manifest_version": "0.3",
-    "name": "spike-hello",
+    "name": "perseus",
     "version": "0.1.0",
     "description": "Throwaway MCP server for the Perseus plugin deployment spike.",
     "author": {"name": "Jeremy Wiebe"},

@@ -1,7 +1,7 @@
 ---
 name: hello-skill
 description: Use when the user asks to test the spike plugin, check which Node runs its MCP server, or open the spike preview page.
-allowed-tools: mcp__plugin_perseus_spike-hello__*
+allowed-tools: mcp__plugin_perseus_perseus__*
 ---
 
 # Spike plugin check
