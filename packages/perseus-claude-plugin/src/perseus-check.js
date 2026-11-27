@@ -13,6 +13,7 @@
 // <plugin-data-dir>/check.log or hook.log with the plugin version (spike
 // instrumentation).
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 import {
@@ -36,14 +37,27 @@ const PLUGIN_VERSION = (() => {
     }
 })();
 
+// Logging is best-effort: a sandboxed Bash call can't write to the plugin's
+// data folder, so fall back to the temp folder, and never fail a check
+// because of logging. Returns the file written, or null.
 function appendLog(dataDir, file, line) {
-    fs.mkdirSync(dataDir, {recursive: true});
-    fs.appendFileSync(
-        path.join(dataDir, file),
+    const entry =
         `${new Date().toISOString()} plugin ${PLUGIN_VERSION} ` +
-            `entrypoint ${process.env.CLAUDE_CODE_ENTRYPOINT ?? "unknown"} ` +
-            `${line}\n`,
-    );
+        `entrypoint ${process.env.CLAUDE_CODE_ENTRYPOINT ?? "unknown"} ` +
+        `${line}\n`;
+    for (const logPath of [
+        path.join(dataDir, file),
+        path.join(os.tmpdir(), `perseus-${file}`),
+    ]) {
+        try {
+            fs.mkdirSync(path.dirname(logPath), {recursive: true});
+            fs.appendFileSync(logPath, entry);
+            return logPath;
+        } catch {
+            // Try the next location.
+        }
+    }
+    return null;
 }
 
 function readItem(path) {
@@ -125,7 +139,7 @@ if (command === "validate" && dataDir && itemPath) {
 }
 output.elapsedMs = Math.round(performance.now() - start);
 if (dataDir) {
-    appendLog(
+    output.log = appendLog(
         dataDir,
         "check.log",
         `${command} ${itemPath ?? ""} ok=${output.ok} ${output.elapsedMs} ms`,
