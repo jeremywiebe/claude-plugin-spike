@@ -35,6 +35,18 @@ The server now starts from `.mcp.json`: `sh ${CLAUDE_PLUGIN_ROOT}/scripts/launch
 | 19 | `.mcp.json` declares the server directly, so the `mcpb` CLI and pack step aren't needed, and the project-scope rule that skips `.mcpb` servers no longer applies. `plugin.json` declares `network.hosts: ["nodejs.org"]`. | ✔ |
 | 20 | With no `node` on `PATH` (mise shim and install hidden), the server still starts on the downloaded Node. With no system Node and no cached download, the launcher downloaded Node (2.8 s) and the server was ready 4.3 s after launch. This settles the runtime question. | ✔ |
 
+## Bash() test (macOS, Claude Code 2.1.331)
+
+The `bash-hello` skill runs `${CLAUDE_PLUGIN_DATA}/node/v22.12.0-darwin-arm64/bin/node ${CLAUDE_PLUGIN_ROOT}/scripts/hello.js` through Bash, with `allowed-tools: Bash(${CLAUDE_PLUGIN_DATA}/node/v22.12.0-darwin-arm64/bin/node:*)`.
+
+| # | Finding | Result |
+| --- | --- | --- |
+| 21 | Claude Code replaces `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_PLUGIN_DATA}` in skill text, so Claude sees and runs real paths. | ✔ |
+| 22 | The script runs on the downloaded Node through Bash. | ✔ |
+| 23 | `CLAUDE_PLUGIN_ROOT` and `CLAUDE_PLUGIN_DATA` aren't set inside Bash commands. Scripts must get paths from the skill, as arguments. | ℹ |
+| 24 | Variables are also replaced in `allowed-tools`: after the one prompt to run the skill (in a new folder), the Bash call ran without a prompt. | ✔ |
+| 25 | Bash-only would still need the downloaded Node to exist first; today only the MCP launcher downloads it. | ℹ |
+
 Timings in #15–16 depend heavily on network speed and the machine; treat them as one data point, not a benchmark.
 
 ## Notes for later tasks
