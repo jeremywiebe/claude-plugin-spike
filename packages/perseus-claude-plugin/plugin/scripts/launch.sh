@@ -1,18 +1,23 @@
 #!/bin/sh
-# Starts the Perseus MCP server on a pinned Node release, downloading that
-# release into the plugin's data folder on first run. Claude Code supplies no
-# Node to plugin MCP servers, so the plugin brings its own.
+# Runs one of the plugin's Node scripts on a pinned Node release, downloading
+# that release into the plugin's data folder on first run. Claude Code supplies
+# no Node to plugins, so the plugin brings its own.
 #
-# Usage: launch.sh <plugin-data-dir>
+# Usage: launch.sh <plugin-data-dir> [<script> [args...]]
 #
-# stdout is the MCP protocol stream: everything else goes to stderr.
+# <script> is relative to the plugin root and defaults to the MCP server,
+# server/index.js. The launcher writes nothing to stdout, which belongs to the
+# script: the MCP protocol stream, or a monitor's notifications.
 # Timings go to <plugin-data-dir>/launch.log (spike instrumentation).
 set -eu
 
 NODE_VERSION="v22.12.0"
 
 PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DATA_DIR="${1:?usage: launch.sh <plugin-data-dir>}"
+DATA_DIR="${1:?usage: launch.sh <plugin-data-dir> [<script> [args...]]}"
+shift
+SCRIPT="${1:-server/index.js}"
+[ $# -gt 0 ] && shift
 
 mkdir -p "$DATA_DIR"
 LOG="$DATA_DIR/launch.log"
@@ -27,7 +32,7 @@ log() {
 }
 
 START_MS="$(now_ms)"
-log "launch started (pid $$)"
+log "launch started (pid $$, $SCRIPT)"
 
 case "$(uname -s)-$(uname -m)" in
     Darwin-arm64)
@@ -73,4 +78,4 @@ fi
 
 log "exec node ($(($(now_ms) - START_MS)) ms after launch)"
 PERSEUS_LAUNCH_LOG="$LOG" PERSEUS_LAUNCH_START_MS="$START_MS" \
-    exec "$NODE" "$PLUGIN_ROOT/server/index.js"
+    exec "$NODE" "$PLUGIN_ROOT/$SCRIPT" "$@"
