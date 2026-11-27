@@ -1,0 +1,15 @@
+{
+    "hooks": {
+        "PostToolUse": [
+            {
+                "matcher": "Write|Edit",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "\"${CLAUDE_PLUGIN_DATA}/node/v22.12.0-darwin-arm64/bin/node\" \"${CLAUDE_PLUGIN_ROOT}/scripts/perseus-check.mjs\" hook \"${CLAUDE_PLUGIN_DATA}\""
+                    }
+                ]
+            }
+        ]
+    }
+}
