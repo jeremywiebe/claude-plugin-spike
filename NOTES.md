@@ -47,6 +47,19 @@ The `bash-hello` skill runs `${CLAUDE_PLUGIN_DATA}/node/v22.12.0-darwin-arm64/bi
 | 24 | Variables are also replaced in `allowed-tools`: after the one prompt to run the skill (in a new folder), the Bash call ran without a prompt. | ✔ |
 | 25 | Bash-only would still need the downloaded Node to exist first; today only the MCP launcher downloads it. | ℹ |
 
+## Distribution test (macOS, Claude Code 2.1.331)
+
+A workflow on `main` builds the plugin, creates the release `@khanacademy/perseus-claude-plugin@<version>` with the zip, writes `marketplace.json` (`archive` source + `sha256`), and replaces it on the fixed `claude-plugin-latest` release.
+
+| # | Finding | Result |
+| --- | --- | --- |
+| 26 | Desktop's "+ Add" marketplace box only takes a GitHub `owner/repo` or a Git URL. The release URL for `marketplace.json` is rejected: "no manifest found at .claude-plugin/marketplace.json". | ✘ |
+| 27 | `claude plugin marketplace add <github.com URL>` treats any `github.com` URL as a Git repo (appends `.git`) and fails to clone. | ✘ |
+| 28 | An `extraKnownMarketplaces` entry with `"source": {"source": "url", "url": "<release URL>"}` in `~/.claude/settings.json` works: the marketplace loads (through GitHub's redirect) after a restart. It shows at the bottom of Plugins → Discover, under "On this computer". | ✔ |
+| 29 | Installing from the `archive` source works: the tag contains `@` and `/`, the `sha256` check passes, and the plugin lands in `~/.claude/plugins/cache/khanacademy/perseus/0.2.0`. | ✔ |
+| 30 | The data folder (`~/.claude/plugins/data/perseus-khanacademy`) depends on the plugin and marketplace names only, so it survives reinstalls and the downloaded Node is reused. | ℹ |
+| 31 | So authors can't add our marketplace through the UI or `marketplace add`; they need the settings entry (by hand, a script, or managed settings). Alternatives: host `marketplace.json` off `github.com` (e.g. GitHub Pages), or list the plugin in an existing marketplace repo such as `Khan/khan-marketplace`. | ⚠ |
+
 Timings in #15–16 depend heavily on network speed and the machine; treat them as one data point, not a benchmark.
 
 ## Notes for later tasks
