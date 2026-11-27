@@ -61,6 +61,12 @@ A workflow on `main` builds the plugin, creates the release `@khanacademy/perseu
 | 31 | So authors can't add our marketplace through the UI or `marketplace add`; they need the settings entry (by hand, a script, or managed settings). Alternatives: host `marketplace.json` off `github.com` (e.g. GitHub Pages), or list the plugin in an existing marketplace repo such as `Khan/khan-marketplace`. | ⚠ |
 | 32 | Auto-update works from the `url` marketplace: after 0.3.0 was released, Claude Code installed it about 5 minutes later (`installed_plugins.json`), and a new session ran 0.3.0 on the same downloaded Node. The "Plugin updated" notice wasn't noticed in the open session. | ✔ |
 
+## Changesets test
+
+| # | Finding | Result |
+| --- | --- | --- |
+| 33 | With Perseus's Changesets config (v2), a changeset that targets only the private `@khanacademy/perseus-claude-plugin` bumps it: `changeset status` lists 0.3.1, and `changeset version` writes 0.3.1 to `package.json` and a `CHANGELOG.md`. No npm publish happens, so the release step must check the plugin's tag, not `published-packages`. | ✔ |
+
 Timings in #15–16 depend heavily on network speed and the machine; treat them as one data point, not a benchmark.
 
 ## Notes for later tasks
