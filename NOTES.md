@@ -60,6 +60,9 @@ A workflow on `main` builds the plugin, creates the release `@khanacademy/perseu
 | 30 | The data folder (`~/.claude/plugins/data/perseus-khanacademy`) depends on the plugin and marketplace names only, so it survives reinstalls and the downloaded Node is reused. | ℹ |
 | 31 | So authors can't add our marketplace through the UI or `marketplace add`; they need the settings entry (by hand, a script, or managed settings). Alternatives: host `marketplace.json` off `github.com` (e.g. GitHub Pages), or list the plugin in an existing marketplace repo such as `Khan/khan-marketplace`. | ⚠ |
 | 32 | Auto-update works from the `url` marketplace: after 0.3.0 was released, Claude Code installed it about 5 minutes later (`installed_plugins.json`), and a new session ran 0.3.0 on the same downloaded Node. The "Plugin updated" notice wasn't noticed in the open session. | ✔ |
+| 34 | `claude plugin uninstall` removes the plugin's `enabledPlugins` entry and deletes its data folder, including the downloaded Node. | ℹ |
+| 35 | With only `extraKnownMarketplaces` (url source) and `enabledPlugins: {"perseus@khanacademy": true}` in `~/.claude/settings.json`, restarting Desktop installed the plugin with no other step. So author setup can be one settings paste. | ✔ |
+| 36 | Two sessions started at once both downloaded Node at the same time; the launcher's move-into-place handled it and both servers came up (5.4 s and 6.8 s). | ✔ |
 
 ## Changesets test
 
