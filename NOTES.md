@@ -75,7 +75,7 @@ A workflow on `main` builds the plugin, creates the release `@khanacademy/perseu
 | 39 | `validate` (parse and migrate) and `score` (expected vs. actual per answer) work with the real Perseus code: on the sample, 4 scored correct and 5 incorrect, as expected. | ✔ |
 | 40 | Speed: `validate` 2 ms and `score` 54 ms inside the script; about 0.1 s per call including Node start. | ✔ |
 | 41 | No permission prompt for either Bash call after the skill prompt: `allowed-tools` with the substituted path pre-approves the script. | ✔ |
-| 42 | Not covered: linting (`perseus-linter` needs the Markdown parse tree), the write hook as a command hook, and a preview server without MCP. | ℹ |
+| 42 | Not covered: linting (`perseus-linter` needs the Markdown parse tree), the write hook as a command hook, and a preview server without MCP (see #49–57). | ℹ |
 
 ## Write hook (0.3.2)
 
@@ -89,6 +89,22 @@ A workflow on `main` builds the plugin, creates the release `@khanacademy/perseu
 | 46 | `PostToolBatch` exists (once per batch, no matcher, can inject context or block), but `PostToolUse` fits better: it runs only on writes and gives per-file feedback while Claude keeps working. | ℹ |
 | 47 | The hook fires on every Write/Edit in every session and project once the plugin is installed for the user (25 non-item writes logged as `skipped` in about an hour, including other repos), costing one Node start each. When asked to create an item, Claude also ran the `perseus-check` skill on its own to validate and score it. | ℹ |
 | 48 | Decision: keep the hook unfiltered (`Write|Edit`). An `if` field (`"Edit(**/*.perseus.json)"`, one rule per handler) could skip non-item writes, but the cost is small and it can be added later. Writes through Bash aren't caught either way; the skill tells Claude to use Write/Edit, and the preview validates every change it sees. | ✔ |
+
+## Preview without MCP: plugin monitor (local `--plugin-dir`, Claude Code 2.1.332)
+
+A plugin monitor (`monitors/monitors.json`) runs `preview-service.mjs --serve` through the launcher, the first time the `perseus-preview` skill runs. The service listens on a random `127.0.0.1` port, writes a registry entry to `${CLAUDE_PLUGIN_DATA}/preview/<session-id>.json` (pid, port, token, cwd) and prints one ready line. `preview-service.mjs --preview` finds the entry and sends `POST /preview` with the token.
+
+| # | Finding | Result |
+| --- | --- | --- |
+| 49 | Monitors start under `--plugin-dir`. `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_PLUGIN_DATA}` are substituted in the monitor command, and it runs in the session's working directory. A monitor exit shows up as a "stream ended" notification. | ✔ |
+| 50 | `when: "on-skill-invoke:<skill>"` only fires with the plugin-qualified name (`on-skill-invoke:perseus:perseus-preview`). The plain skill name never starts the monitor, and nothing reports the mismatch. | ⚠ |
+| 51 | The service was ready about 0.2 s after the monitor started, and its ready line reached Claude about 2 s after the skill ran. | ✔ |
+| 52 | The monitor's process gets `CLAUDE_CODE_SESSION_ID` (the same id Bash calls see), `CLAUDE_PID` and `CLAUDE_CODE_MESSAGING_SOCKET`. None of these were found in the docs. Keying the registry by session id let `--preview` find its session's service. | ✔ |
+| 53 | The service's parent is the monitor's shell, not Claude Code, so a parent-pid search can't link Bash calls to the service. | ℹ |
+| 54 | Default sandbox: a sandboxed Bash call can neither create nor connect to a Unix socket (`EPERM`), and can't connect to the service on `127.0.0.1` either (`EPERM`). Connecting works only with `allowLocalBinding` / `localhost` in the sandbox settings, as the Perseus repo has. | ✘ |
+| 55 | In auto mode, Claude's unsandboxed retry of the blocked `--preview` call was refused by the classifier ("Undermining Oversight") before it ran, with no prompt. | ✘ |
+| 56 | After a session quit, the service was gone but never logged `stopping` and left its files behind: it was most likely killed with SIGKILL, so cleanup handlers don't run. Registry entries would need pruning. | ⚠ |
+| 57 | Decision: keep the preview in the MCP server. An MCP tool call isn't sandboxed and needs no discovery or registry; the monitor route needs sandbox settings or a file-based mailbox, plus pruning, on an experimental feature. | ✔ |
 
 ## Changesets test
 
