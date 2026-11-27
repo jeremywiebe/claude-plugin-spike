@@ -64,6 +64,18 @@ A workflow on `main` builds the plugin, creates the release `@khanacademy/perseu
 | 35 | With only `extraKnownMarketplaces` (url source) and `enabledPlugins: {"perseus@khanacademy": true}` in `~/.claude/settings.json`, restarting Desktop installed the plugin with no other step. So author setup can be one settings paste. | ✔ |
 | 36 | Two sessions started at once both downloaded Node at the same time; the launcher's move-into-place handled it and both servers came up (5.4 s and 6.8 s). | ✔ |
 | 37 | Decision: authors add the marketplace through `~/.claude/settings.json` (`extraKnownMarketplaces` with a `url` source, plus `enabledPlugins`), by hand or with a script. No GitHub Pages hosting. | ✔ |
+| 38 | A mid-session update switches skills to the new version right away, but the MCP server keeps running the old one until `/reload-plugins` or a new session. | ℹ |
+
+## Real Perseus call through Bash (0.3.1)
+
+`scripts/perseus-check.mjs` bundles the published `@khanacademy/perseus-core` 42.6.0 and `@khanacademy/perseus-score` 10.0.2 with Vite (Node target, all dependencies inlined; 301 KB, plugin zip 191 KB). The `perseus-check` skill runs it through Bash on the downloaded Node.
+
+| # | Finding | Result |
+| --- | --- | --- |
+| 39 | `validate` (parse and migrate) and `score` (expected vs. actual per answer) work with the real Perseus code: on the sample, 4 scored correct and 5 incorrect, as expected. | ✔ |
+| 40 | Speed: `validate` 2 ms and `score` 54 ms inside the script; about 0.1 s per call including Node start. | ✔ |
+| 41 | No permission prompt for either Bash call after the skill prompt: `allowed-tools` with the substituted path pre-approves the script. | ✔ |
+| 42 | Not covered: linting (`perseus-linter` needs the Markdown parse tree), the write hook as a command hook, and a preview server without MCP. | ℹ |
 
 ## Changesets test
 
