@@ -1,8 +1,8 @@
 [
     {
         "name": "preview",
-        "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/launch.sh\" \"${CLAUDE_PLUGIN_DATA}\" scripts/preview-service.mjs --serve \"${CLAUDE_PLUGIN_DATA}\"",
+        "command": "echo \"$(date +%T) preview monitor: root=${CLAUDE_PLUGIN_ROOT} data=${CLAUDE_PLUGIN_DATA} cwd=$PWD\" >> /tmp/perseus-monitor.log; sh \"${CLAUDE_PLUGIN_ROOT}/scripts/launch.sh\" \"${CLAUDE_PLUGIN_DATA}\" scripts/preview-service.mjs --serve \"${CLAUDE_PLUGIN_DATA}\" 2>> /tmp/perseus-monitor.log; echo \"$(date +%T) preview monitor exited: $?\" >> /tmp/perseus-monitor.log",
         "description": "Perseus preview service",
-        "when": "on-skill-invoke:perseus-preview"
+        "when": "on-skill-invoke:perseus:perseus-preview"
     }
 ]
