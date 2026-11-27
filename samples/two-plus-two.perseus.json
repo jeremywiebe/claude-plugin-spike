@@ -1,0 +1,37 @@
+{
+    "question": {
+        "content": "What is $2 + 2$?\n\n[[☃ numeric-input 1]]",
+        "images": {},
+        "widgets": {
+            "numeric-input 1": {
+                "type": "numeric-input",
+                "graded": true,
+                "static": false,
+                "options": {
+                    "answers": [
+                        {
+                            "value": 4,
+                            "status": "correct",
+                            "message": "",
+                            "simplify": "required",
+                            "strict": false,
+                            "maxError": null
+                        }
+                    ],
+                    "size": "normal",
+                    "coefficient": false
+                },
+                "version": {"major": 0, "minor": 0}
+            }
+        }
+    },
+    "hints": [],
+    "answerArea": {
+        "calculator": false,
+        "chi2Table": false,
+        "periodicTable": false,
+        "tTable": false,
+        "zTable": false
+    },
+    "itemDataVersion": {"major": 0, "minor": 1}
+}
