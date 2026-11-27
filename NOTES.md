@@ -19,6 +19,20 @@ and the design doc at the end of the spike.
 | 10 | The MCP server name comes from `name` in the bundle's `manifest.json` and is scoped by the plugin: tools are `mcp__plugin_<plugin>_<server>__<tool>`. Chosen: server `perseus`, so one rule (`mcp__plugin_perseus_perseus`) covers all tools. | ✔ |
 | 11 | "Use the perseus skill" was ambiguous with the user's own `perseus-*` skills. Real skill names and descriptions must be distinct. | ℹ |
 | 12 | The plugin icon at `.claude-plugin/icon.png` isn't shown in Desktop's plugin list. | ℹ |
+| 13 | Claude Desktop *extensions* run `.mcpb` bundles on the app's own Node; Claude Code *plugins* don't, even inside the Desktop Code tab. | ℹ |
+
+## Launcher test (macOS, Claude Code 2.1.331)
+
+The server now starts from `.mcp.json`: `sh ${CLAUDE_PLUGIN_ROOT}/scripts/launch.sh ${CLAUDE_PLUGIN_DATA}`. The launcher downloads a pinned Node (v22.12.0) into `${CLAUDE_PLUGIN_DATA}/node/<version>-<platform>/`, verifies its SHA-256, and runs the server with it. Timings are in `${CLAUDE_PLUGIN_DATA}/launch.log`.
+
+| # | Finding | Result |
+| --- | --- | --- |
+| 14 | The server runs on the downloaded Node (`~/.claude/plugins/data/perseus-khanacademy/node/v22.12.0-darwin-arm64/bin/node`), not the system Node. | ✔ |
+| 15 | Cold start (with download): 4.2 s from launch to server ready. Download, checksum and extract take 2.8 s; the first run of the new binary adds 1.4 s. Claude Code waits for it. | ✔ |
+| 16 | Warm start: 124–655 ms from launch to server ready. Every new session or reload starts its own server. | ✔ |
+| 17 | Size: 46 MB download, 188 MB extracted (`bin/node` alone is 116 MB). Nice-to-have: keep only `bin/node` after extracting. | ℹ |
+| 18 | Risk: a slow network could push the first start past Claude Code's startup wait, and the failure is then cached for 15 minutes. | ⚠ |
+| 19 | `.mcp.json` declares the server directly, so the `mcpb` CLI and pack step aren't needed, and the project-scope rule that skips `.mcpb` servers no longer applies. `plugin.json` declares `network.hosts: ["nodejs.org"]`. | ✔ |
 
 ## Notes for later tasks
 
