@@ -14,7 +14,7 @@ monitor.
 ## Start the service
 
 When the ready notification arrives, give the user the URL and the registry
-path exactly as printed, and say how long after this skill ran it arrived.
+path exactly as printed.
 
 ## Preview an item
 
