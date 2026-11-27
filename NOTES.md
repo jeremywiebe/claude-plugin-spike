@@ -60,7 +60,7 @@ A workflow on `main` builds the plugin, creates the release `@khanacademy/perseu
 | 30 | The data folder (`~/.claude/plugins/data/perseus-khanacademy`) depends on the plugin and marketplace names only, so it survives reinstalls and the downloaded Node is reused. | ℹ |
 | 31 | So authors can't add our marketplace through the UI or `marketplace add`; they need the settings entry (by hand, a script, or managed settings). Alternatives: host `marketplace.json` off `github.com` (e.g. GitHub Pages), or list the plugin in an existing marketplace repo such as `Khan/khan-marketplace`. | ⚠ |
 | 32 | Auto-update works from the `url` marketplace: after 0.3.0 was released, Claude Code installed it about 5 minutes later (`installed_plugins.json`), and a new session ran 0.3.0 on the same downloaded Node. The "Plugin updated" notice wasn't noticed in the open session. | ✔ |
-| 34 | `claude plugin uninstall` removes the plugin's `enabledPlugins` entry and deletes its data folder, including the downloaded Node. | ℹ |
+| 34 | `claude plugin uninstall` deletes the plugin's data folder, including the downloaded Node. Whether it also removes the `enabledPlugins` entry is unconfirmed: the entry may have been removed by hand (see #58). | ℹ |
 | 35 | With only `extraKnownMarketplaces` (url source) and `enabledPlugins: {"perseus@khanacademy": true}` in `~/.claude/settings.json`, restarting Desktop installed the plugin with no other step. So author setup can be one settings paste. | ✔ |
 | 36 | Two sessions started at once both downloaded Node at the same time; the launcher's move-into-place handled it and both servers came up (5.4 s and 6.8 s). | ✔ |
 | 37 | Decision: authors add the marketplace through `~/.claude/settings.json` (`extraKnownMarketplaces` with a `url` source, plus `enabledPlugins`), by hand or with a script. No GitHub Pages hosting. | ✔ |
@@ -105,6 +105,21 @@ A plugin monitor (`monitors/monitors.json`) runs `preview-service.mjs --serve` t
 | 55 | In auto mode, Claude's unsandboxed retry of the blocked `--preview` call was refused by the classifier ("Undermining Oversight") before it ran, with no prompt. | ✘ |
 | 56 | After a session quit, the service was gone but never logged `stopping` and left its files behind: it was most likely killed with SIGKILL, so cleanup handlers don't run. Registry entries would need pruning. | ⚠ |
 | 57 | Decision: keep the preview in the MCP server. An MCP tool call isn't sandboxed and needs no discovery or registry; the monitor route needs sandbox settings or a file-based mailbox, plus pruning, on an experimental feature. | ✔ |
+
+## Release tests (0.4.0 and 0.4.1, installed from GitHub Releases, Claude Code 2.1.332)
+
+Every check ran on a plugin installed and updated from the release marketplace, in the terminal (`entrypoint cli`) and the Desktop Code tab (`entrypoint claude-desktop`). Evidence is in `launch.log`, `check.log` and `hook.log` in the plugin's data folder.
+
+| # | Finding | Result |
+| --- | --- | --- |
+| 58 | Fresh install: `claude plugin uninstall` removed the data folder. The `enabledPlugins` entry was also gone afterwards, but it may have been removed by hand, so whether uninstall removes it is unconfirmed. After re-adding `enabledPlugins`, the next start installed the plugin, the launcher downloaded Node (3.2 s) and the server was ready 4.8 s after launch. | ✔ |
+| 59 | The start-up install used the cached marketplace copy, so it installed 0.3.2 although 0.4.0 was released. Plugins load from the cache at session start; the auto-update refresh runs after the first message, after a random delay of up to ten minutes (here about 3 minutes), and updated the plugin to 0.4.0 on disk. | ⚠ |
+| 60 | A release made during a session wasn't picked up by that session's auto-update, which had already run once; a new session installed 0.4.1 within a minute of its first message. `/reload-plugins` reloads installed plugins but doesn't refresh the marketplace. | ⚠ |
+| 61 | No Node on `PATH` (terminal started without mise's shims): `launch.log` shows `node on PATH: none`, and the server ran on the downloaded Node v22.12.0. The Desktop app has mise's shims on its `PATH` on this machine, so the no-Node case was only tested in the terminal. | ✔ |
+| 62 | `runtime_info`/`hello_preview`, `perseus-check` validate and score (4/4 answers as expected), and the write hook on an invalid item all work from the release in both the terminal and Desktop. The hook also fires for Desktop sessions in other projects and skips non-item files. | ✔ |
+| 63 | Under the sandbox, a skill's `Bash()` script can read the plugin's cache and data folders but can't write to `${CLAUDE_PLUGIN_DATA}` (`~/.claude/plugins` is write-denied). 0.4.0's `check.log` write crashed `perseus-check` with `EPERM`; 0.4.1 falls back to `$TMPDIR` and ran sandboxed with no crash or retry. Hooks run outside the sandbox and write to the data folder normally. The real plugin's scripts must not depend on writing to the data folder. | ⚠ |
+| 64 | Changesets: `pnpm changeset version` with a hand-written changeset produced 0.4.0 (minor) and 0.4.1 (patch), and the release workflow published each on push. | ✔ |
+| 65 | The hook error Claude shows prints the command with `${CLAUDE_PLUGIN_DATA}` unexpanded; the command itself ran with the real path. Display only. | ℹ |
 
 ## Changesets test
 
