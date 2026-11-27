@@ -1,0 +1,8 @@
+[
+    {
+        "name": "preview",
+        "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/launch.sh\" \"${CLAUDE_PLUGIN_DATA}\" scripts/preview-service.mjs --serve \"${CLAUDE_PLUGIN_DATA}\"",
+        "description": "Perseus preview service",
+        "when": "on-skill-invoke:perseus-preview"
+    }
+]
