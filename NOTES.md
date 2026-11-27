@@ -88,6 +88,7 @@ A workflow on `main` builds the plugin, creates the release `@khanacademy/perseu
 | 45 | The parser is lenient: missing fields get defaults, so only wrong types fail (`{"broken": true}` passes). The real hook should also lint. | ℹ |
 | 46 | `PostToolBatch` exists (once per batch, no matcher, can inject context or block), but `PostToolUse` fits better: it runs only on writes and gives per-file feedback while Claude keeps working. | ℹ |
 | 47 | The hook fires on every Write/Edit in every session and project once the plugin is installed for the user (25 non-item writes logged as `skipped` in about an hour, including other repos), costing one Node start each. When asked to create an item, Claude also ran the `perseus-check` skill on its own to validate and score it. | ℹ |
+| 48 | Decision: keep the hook unfiltered (`Write|Edit`). An `if` field (`"Edit(**/*.perseus.json)"`, one rule per handler) could skip non-item writes, but the cost is small and it can be added later. Writes through Bash aren't caught either way; the skill tells Claude to use Write/Edit, and the preview validates every change it sees. | ✔ |
 
 ## Changesets test
 
