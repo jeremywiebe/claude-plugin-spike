@@ -1,0 +1,111 @@
+# Releases the spike plugin the way PER-4748 plans for Perseus:
+# - one GitHub Release per plugin version, tagged
+#   @khanacademy/perseus-claude-plugin@<version>, with the plugin zip attached
+# - a marketplace.json (archive source + sha256) on that release, also copied
+#   to the fixed claude-plugin-latest release that authors add once.
+name: Release plugin
+
+on:
+    push:
+        branches: [main]
+
+permissions:
+    contents: write
+
+jobs:
+    release:
+        runs-on: ubuntu-latest
+        env:
+            GH_TOKEN: ${{ github.token }}
+            PACKAGE_DIR: packages/perseus-claude-plugin
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Read the plugin version
+              id: version
+              run: |
+                  version=$(jq -r .version "$PACKAGE_DIR/package.json")
+                  tag="@khanacademy/perseus-claude-plugin@$version"
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+                  echo "tag=$tag" >> "$GITHUB_OUTPUT"
+                  if gh release view "$tag" >/dev/null 2>&1; then
+                      echo "exists=true" >> "$GITHUB_OUTPUT"
+                      echo "Release $tag already exists; nothing to do."
+                  else
+                      echo "exists=false" >> "$GITHUB_OUTPUT"
+                  fi
+
+            - uses: pnpm/action-setup@v4
+              if: steps.version.outputs.exists == 'false'
+
+            - uses: actions/setup-node@v4
+              if: steps.version.outputs.exists == 'false'
+              with:
+                  node-version: 24
+                  cache: pnpm
+
+            - name: Build the plugin
+              if: steps.version.outputs.exists == 'false'
+              run: |
+                  pnpm install --frozen-lockfile
+                  # Assembly only: `claude plugin validate` needs a Claude Code
+                  # install, which CI doesn't have.
+                  node "$PACKAGE_DIR/scripts/build.mjs"
+
+            - name: Zip the plugin
+              if: steps.version.outputs.exists == 'false'
+              id: zip
+              run: |
+                  name="perseus-claude-plugin-${{ steps.version.outputs.version }}.zip"
+                  (cd "$PACKAGE_DIR/dist/marketplace/perseus" && zip -r "$GITHUB_WORKSPACE/$name" .)
+                  echo "name=$name" >> "$GITHUB_OUTPUT"
+                  echo "sha256=$(sha256sum "$name" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+            - name: Create the versioned release
+              if: steps.version.outputs.exists == 'false'
+              run: |
+                  gh release create "${{ steps.version.outputs.tag }}" \
+                      "${{ steps.zip.outputs.name }}" \
+                      --target "$GITHUB_SHA" \
+                      --title "${{ steps.version.outputs.tag }}" \
+                      --notes "Spike plugin release ${{ steps.version.outputs.version }}."
+
+            - name: Write marketplace.json
+              if: steps.version.outputs.exists == 'false'
+              run: |
+                  # Read the asset URL back from GitHub: the tag contains `@`
+                  # and `/`, which GitHub encodes in its own way.
+                  url=$(gh release view "${{ steps.version.outputs.tag }}" \
+                      --json assets \
+                      --jq '.assets[] | select(.name == "${{ steps.zip.outputs.name }}") | .url')
+                  jq -n \
+                      --arg version "${{ steps.version.outputs.version }}" \
+                      --arg url "$url" \
+                      --arg sha256 "${{ steps.zip.outputs.sha256 }}" \
+                      '{
+                          name: "khanacademy",
+                          owner: {name: "Khan Academy"},
+                          description: "Khan Academy plugins for Claude Code.",
+                          plugins: [{
+                              name: "perseus",
+                              description: "Throwaway plugin for the Perseus plugin deployment spike (PER-4748).",
+                              version: $version,
+                              source: {source: "archive", url: $url, sha256: $sha256}
+                          }]
+                      }' > marketplace.json
+                  cat marketplace.json
+
+            - name: Publish marketplace.json
+              if: steps.version.outputs.exists == 'false'
+              run: |
+                  gh release upload "${{ steps.version.outputs.tag }}" marketplace.json
+                  # The fixed release authors add once. Created on first run;
+                  # its tag is never moved, only its marketplace.json replaced.
+                  if ! gh release view claude-plugin-latest >/dev/null 2>&1; then
+                      gh release create claude-plugin-latest \
+                          --target "$GITHUB_SHA" \
+                          --latest=false \
+                          --title "Claude plugin (latest)" \
+                          --notes "Holds marketplace.json for the newest plugin version."
+                  fi
+                  gh release upload claude-plugin-latest marketplace.json --clobber
