@@ -77,6 +77,17 @@ A workflow on `main` builds the plugin, creates the release `@khanacademy/perseu
 | 41 | No permission prompt for either Bash call after the skill prompt: `allowed-tools` with the substituted path pre-approves the script. | ✔ |
 | 42 | Not covered: linting (`perseus-linter` needs the Markdown parse tree), the write hook as a command hook, and a preview server without MCP. | ℹ |
 
+## Write hook (0.3.2)
+
+`hooks/hooks.json` runs `perseus-check.mjs hook` on `PostToolUse` for `Write|Edit`. The script reads the tool call from stdin, validates the written file if it ends in `.perseus.json`, and exits 2 with the errors on stderr.
+
+| # | Finding | Result |
+| --- | --- | --- |
+| 43 | `${CLAUDE_PLUGIN_DATA}` and `${CLAUDE_PLUGIN_ROOT}` are substituted in a plugin hook command, so the hook runs the script on the downloaded Node. | ✔ |
+| 44 | Writing an invalid item fired the hook (logged in `hook.log`), and Claude saw "At (root).question -- expected object, but got 3" in the same turn. No permission prompt for the hook. | ✔ |
+| 45 | The parser is lenient: missing fields get defaults, so only wrong types fail (`{"broken": true}` passes). The real hook should also lint. | ℹ |
+| 46 | `PostToolBatch` exists (once per batch, no matcher, can inject context or block), but `PostToolUse` fits better: it runs only on writes and gives per-file feedback while Claude keeps working. | ℹ |
+
 ## Changesets test
 
 | # | Finding | Result |
