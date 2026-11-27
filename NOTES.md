@@ -63,6 +63,7 @@ A workflow on `main` builds the plugin, creates the release `@khanacademy/perseu
 | 34 | `claude plugin uninstall` removes the plugin's `enabledPlugins` entry and deletes its data folder, including the downloaded Node. | ℹ |
 | 35 | With only `extraKnownMarketplaces` (url source) and `enabledPlugins: {"perseus@khanacademy": true}` in `~/.claude/settings.json`, restarting Desktop installed the plugin with no other step. So author setup can be one settings paste. | ✔ |
 | 36 | Two sessions started at once both downloaded Node at the same time; the launcher's move-into-place handled it and both servers came up (5.4 s and 6.8 s). | ✔ |
+| 37 | Decision: authors add the marketplace through `~/.claude/settings.json` (`extraKnownMarketplaces` with a `url` source, plus `enabledPlugins`), by hand or with a script. No GitHub Pages hosting. | ✔ |
 
 ## Changesets test
 
