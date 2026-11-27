@@ -6,5 +6,12 @@
   "scripts": {
     "build": "node scripts/build.mjs && pnpm validate",
     "validate": "claude plugin validate --strict dist/marketplace/perseus && claude plugin validate --strict dist/marketplace"
+  },
+  "devDependencies": {
+    "vite": "^8.4.0"
+  },
+  "dependencies": {
+    "@khanacademy/perseus-core": "42.6.0",
+    "@khanacademy/perseus-score": "10.0.2"
   }
 }
