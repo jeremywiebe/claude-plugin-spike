@@ -51,7 +51,38 @@ function score(path, answersJson) {
     return {ok: results.every((r) => r.matches), results};
 }
 
+// PostToolUse hook mode: Claude Code passes the tool call as JSON on stdin.
+// Validates the written file if it's a .perseus.json item. Exit code 2 sends
+// stderr back to Claude in the same turn. Each run is logged to
+// <data-dir>/hook.log so the spike can see that the hook fired.
+function hook(dataDir) {
+    const event = JSON.parse(fs.readFileSync(0, "utf8"));
+    const filePath = event.tool_input?.file_path ?? "";
+    const log = (line) =>
+        fs.appendFileSync(
+            `${dataDir}/hook.log`,
+            `${new Date().toISOString()} ${event.tool_name} ${filePath} ${line}\n`,
+        );
+    if (!filePath.endsWith(".perseus.json")) {
+        log("skipped");
+        process.exit(0);
+    }
+    const result = validate(filePath);
+    if (result.ok) {
+        log("valid");
+        process.exit(0);
+    }
+    log(`invalid: ${result.errors.join("; ")}`);
+    console.error(
+        `Perseus validation failed for ${filePath}:\n${result.errors.join("\n")}`,
+    );
+    process.exit(2);
+}
+
 const [command, path, answers] = process.argv.slice(2);
+if (command === "hook") {
+    hook(path);
+}
 const start = performance.now();
 let output;
 if (command === "validate" && path) {
