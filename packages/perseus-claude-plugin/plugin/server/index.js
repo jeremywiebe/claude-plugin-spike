@@ -2,16 +2,30 @@
 //
 // Zero dependencies: speaks MCP's newline-delimited JSON-RPC over stdio by
 // hand, so the bundle needs no node_modules. It answers two questions:
-//   1. Which Node runs a .mcpb server launched from a Claude Code plugin?
+//   1. Which Node runs the MCP server the plugin's launcher starts?
 //   2. Can a server started this way open a localhost page in the browser?
+const fs = require("node:fs");
 const http = require("node:http");
+const path = require("node:path");
 const readline = require("node:readline");
+
+// The server lives in <plugin-root>/server/.
+function pluginVersion() {
+    try {
+        const manifest = path.join(__dirname, "..", ".claude-plugin", "plugin.json");
+        return JSON.parse(fs.readFileSync(manifest, "utf8")).version;
+    } catch {
+        return "unknown";
+    }
+}
 
 const SERVER_INFO = {name: "perseus", version: "0.1.0"};
 let previewServer = null;
 
 function runtimeInfo() {
     return {
+        pluginVersion: pluginVersion(),
+        entrypoint: process.env.CLAUDE_CODE_ENTRYPOINT ?? null,
         execPath: process.execPath,
         nodeVersion: process.version,
         platform: `${process.platform}-${process.arch}`,
@@ -126,9 +140,10 @@ const launchLog = process.env.PERSEUS_LAUNCH_LOG;
 if (launchLog) {
     const launchStart = Number(process.env.PERSEUS_LAUNCH_START_MS);
     const now = Date.now();
-    require("node:fs").appendFileSync(
+    fs.appendFileSync(
         launchLog,
-        `${now} server ready (${now - launchStart} ms after launch)\n`,
+        `${now} server ready (${now - launchStart} ms after launch, ` +
+            `${process.execPath} ${process.version})\n`,
     );
 }
 

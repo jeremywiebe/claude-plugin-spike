@@ -3,19 +3,48 @@
 // so a skill can call it through Bash() instead of an MCP tool.
 //
 // Usage:
-//   node perseus-check.mjs validate <item.perseus.json>
-//   node perseus-check.mjs score <item.perseus.json> '<answers JSON>'
+//   node perseus-check.mjs validate <plugin-data-dir> <item.perseus.json>
+//   node perseus-check.mjs score <plugin-data-dir> <item.perseus.json> '<answers JSON>'
+//   node perseus-check.mjs hook <plugin-data-dir>
 //
 // <answers JSON> is an array of {expect: "correct" | "incorrect", input},
 // where `input` is the item's user input map (widget id → user input).
-// Prints one JSON object to stdout.
+// validate and score print one JSON object to stdout. Every run is logged to
+// <plugin-data-dir>/check.log or hook.log with the plugin version (spike
+// instrumentation).
 import fs from "node:fs";
+import path from "node:path";
 
 import {
     isFailure,
     parseAndMigratePerseusItem,
 } from "@khanacademy/perseus-core";
 import {scorePerseusItem} from "@khanacademy/perseus-score";
+
+// The bundled script lives in <plugin-root>/scripts/.
+const PLUGIN_VERSION = (() => {
+    try {
+        const manifest = path.join(
+            import.meta.dirname,
+            "..",
+            ".claude-plugin",
+            "plugin.json",
+        );
+        return JSON.parse(fs.readFileSync(manifest, "utf8")).version;
+    } catch {
+        return "unknown";
+    }
+})();
+
+function appendLog(dataDir, file, line) {
+    fs.mkdirSync(dataDir, {recursive: true});
+    fs.appendFileSync(
+        path.join(dataDir, file),
+        `${new Date().toISOString()} plugin ${PLUGIN_VERSION} ` +
+            `entrypoint ${process.env.CLAUDE_CODE_ENTRYPOINT ?? "unknown"} ` +
+            `${line}\n`,
+    );
+}
 
 function readItem(path) {
     const result = parseAndMigratePerseusItem(fs.readFileSync(path, "utf8"));
@@ -53,16 +82,12 @@ function score(path, answersJson) {
 
 // PostToolUse hook mode: Claude Code passes the tool call as JSON on stdin.
 // Validates the written file if it's a .perseus.json item. Exit code 2 sends
-// stderr back to Claude in the same turn. Each run is logged to
-// <data-dir>/hook.log so the spike can see that the hook fired.
+// stderr back to Claude in the same turn.
 function hook(dataDir) {
     const event = JSON.parse(fs.readFileSync(0, "utf8"));
     const filePath = event.tool_input?.file_path ?? "";
     const log = (line) =>
-        fs.appendFileSync(
-            `${dataDir}/hook.log`,
-            `${new Date().toISOString()} ${event.tool_name} ${filePath} ${line}\n`,
-        );
+        appendLog(dataDir, "hook.log", `${event.tool_name} ${filePath} ${line}`);
     if (!filePath.endsWith(".perseus.json")) {
         log("skipped");
         process.exit(0);
@@ -79,18 +104,31 @@ function hook(dataDir) {
     process.exit(2);
 }
 
-const [command, path, answers] = process.argv.slice(2);
-if (command === "hook") {
-    hook(path);
+const [command, dataDir, itemPath, answers] = process.argv.slice(2);
+if (command === "hook" && dataDir) {
+    hook(dataDir);
 }
 const start = performance.now();
 let output;
-if (command === "validate" && path) {
-    output = validate(path);
-} else if (command === "score" && path && answers) {
-    output = score(path, answers);
+if (command === "validate" && dataDir && itemPath) {
+    output = validate(itemPath);
+} else if (command === "score" && dataDir && itemPath && answers) {
+    output = score(itemPath, answers);
 } else {
-    output = {ok: false, errors: ["usage: validate <file> | score <file> <answers>"]};
+    output = {
+        ok: false,
+        errors: [
+            "usage: validate <data-dir> <file> | " +
+                "score <data-dir> <file> <answers> | hook <data-dir>",
+        ],
+    };
 }
 output.elapsedMs = Math.round(performance.now() - start);
+if (dataDir) {
+    appendLog(
+        dataDir,
+        "check.log",
+        `${command} ${itemPath ?? ""} ok=${output.ok} ${output.elapsedMs} ms`,
+    );
+}
 console.log(JSON.stringify(output, null, 2));

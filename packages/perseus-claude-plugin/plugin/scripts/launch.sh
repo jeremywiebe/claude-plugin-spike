@@ -1,23 +1,20 @@
 #!/bin/sh
-# Runs one of the plugin's Node scripts on a pinned Node release, downloading
-# that release into the plugin's data folder on first run. Claude Code supplies
-# no Node to plugins, so the plugin brings its own.
+# Starts the Perseus MCP server on a pinned Node release, downloading that
+# release into the plugin's data folder on first run. Claude Code supplies no
+# Node to plugin MCP servers, so the plugin brings its own.
 #
-# Usage: launch.sh <plugin-data-dir> [<script> [args...]]
+# Usage: launch.sh <plugin-data-dir>
 #
-# <script> is relative to the plugin root and defaults to the MCP server,
-# server/index.js. The launcher writes nothing to stdout, which belongs to the
-# script: the MCP protocol stream, or a monitor's notifications.
+# stdout is the MCP protocol stream: everything else goes to stderr.
 # Timings go to <plugin-data-dir>/launch.log (spike instrumentation).
 set -eu
 
 NODE_VERSION="v22.12.0"
 
 PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-DATA_DIR="${1:?usage: launch.sh <plugin-data-dir> [<script> [args...]]}"
-shift
-SCRIPT="${1:-server/index.js}"
-[ $# -gt 0 ] && shift
+DATA_DIR="${1:?usage: launch.sh <plugin-data-dir>}"
+PLUGIN_VERSION="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' \
+    "$PLUGIN_ROOT/.claude-plugin/plugin.json")"
 
 mkdir -p "$DATA_DIR"
 LOG="$DATA_DIR/launch.log"
@@ -32,7 +29,10 @@ log() {
 }
 
 START_MS="$(now_ms)"
-log "launch started (pid $$, $SCRIPT)"
+log "launch started (pid $$, plugin ${PLUGIN_VERSION:-unknown}, entrypoint ${CLAUDE_CODE_ENTRYPOINT:-unknown})"
+log "plugin root: $PLUGIN_ROOT"
+log "node on PATH: $(command -v node || echo none)"
+log "PATH: $PATH"
 
 case "$(uname -s)-$(uname -m)" in
     Darwin-arm64)
@@ -64,8 +64,10 @@ else
     TARBALL="node-$NODE_VERSION-$PLATFORM.tar.gz"
 
     curl -fsSL "https://nodejs.org/dist/$NODE_VERSION/$TARBALL" \
-        -o "$TMP/$TARBALL"
-    (cd "$TMP" && echo "$SHA256  $TARBALL" | shasum -a 256 -c - >&2)
+        -o "$TMP/$TARBALL" || { log "download failed: curl exit $?"; exit 1; }
+    (cd "$TMP" && echo "$SHA256  $TARBALL" | shasum -a 256 -c - >&2) ||
+        { log "sha256 check failed: $TARBALL"; exit 1; }
+    log "sha256 verified: $TARBALL"
     tar -xzf "$TMP/$TARBALL" -C "$TMP"
 
     # Move into place in one step so a half-finished download is never used.
@@ -76,6 +78,6 @@ else
     log "download finished in $(($(now_ms) - DOWNLOAD_START_MS)) ms"
 fi
 
-log "exec node ($(($(now_ms) - START_MS)) ms after launch)"
+log "exec $NODE ($(($(now_ms) - START_MS)) ms after launch)"
 PERSEUS_LAUNCH_LOG="$LOG" PERSEUS_LAUNCH_START_MS="$START_MS" \
-    exec "$NODE" "$PLUGIN_ROOT/$SCRIPT" "$@"
+    exec "$NODE" "$PLUGIN_ROOT/server/index.js"
