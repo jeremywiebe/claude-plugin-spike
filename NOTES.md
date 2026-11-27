@@ -33,7 +33,7 @@ The server now starts from `.mcp.json`: `sh ${CLAUDE_PLUGIN_ROOT}/scripts/launch
 | 17 | Size: 46 MB download, 188 MB extracted (`bin/node` alone is 116 MB). Nice-to-have: keep only `bin/node` after extracting. | ℹ |
 | 18 | Risk: a slow network could push the first start past Claude Code's startup wait, and the failure is then cached for 15 minutes. | ⚠ |
 | 19 | `.mcp.json` declares the server directly, so the `mcpb` CLI and pack step aren't needed, and the project-scope rule that skips `.mcpb` servers no longer applies. `plugin.json` declares `network.hosts: ["nodejs.org"]`. | ✔ |
-| 20 | With no `node` on `PATH` (mise shim and install hidden), the server still starts on the downloaded Node. This settles the runtime question. | ✔ |
+| 20 | With no `node` on `PATH` (mise shim and install hidden), the server still starts on the downloaded Node. With no system Node and no cached download, the launcher downloaded Node (2.8 s) and the server was ready 4.3 s after launch. This settles the runtime question. | ✔ |
 
 Timings in #15–16 depend heavily on network speed and the machine; treat them as one data point, not a benchmark.
 
